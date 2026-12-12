@@ -1,12 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#34483a"/>
-  <rect x="104" y="44" width="304" height="424" rx="46" fill="#f2eee5"/>
-  <rect x="136" y="80" width="240" height="250" rx="26" fill="#35483a"/>
-  <rect x="158" y="103" width="96" height="96" rx="18" fill="#d6b77d"/>
-  <rect x="258" y="103" width="96" height="96" rx="18" fill="#8eaa9c"/>
-  <rect x="158" y="211" width="96" height="96" rx="18" fill="#b36b60"/>
-  <rect x="258" y="211" width="96" height="96" rx="18" fill="#c9cdbd"/>
-  <circle cx="196" cy="385" r="18" fill="#b36b60"/>
-  <circle cx="312" cy="385" r="18" fill="#587d70"/>
-  <path d="M219 385h70" stroke="#b77a43" stroke-width="8" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="case" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#875c36"/><stop offset="1" stop-color="#493824"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#bed5d4"/><stop offset="1" stop-color="#7b9c91"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="84" fill="#263b3c"/>
+  <path d="M126 54h260c28 0 48 21 48 48v318c0 24-19 42-43 42H121c-24 0-43-18-43-42V102c0-27 20-48 48-48z" fill="url(#case)" stroke="#c1a06b" stroke-width="16"/>
+  <rect x="119" y="99" width="274" height="219" rx="24" fill="#3f4b3e" stroke="#d0b077" stroke-width="11"/>
+  <rect x="143" y="122" width="226" height="170" rx="16" fill="url(#glass)"/>
+  <path d="M158 254c40-57 79-68 111-34 27-41 58-48 91-23v78H158z" fill="#657a57"/>
+  <circle cx="320" cy="157" r="19" fill="#f0d89b" opacity=".88"/>
+  <rect x="143" y="341" width="226" height="67" rx="12" fill="#342b21" stroke="#a9814b" stroke-width="8"/>
+  <circle cx="191" cy="374" r="18" fill="#a44d38" stroke="#e0ba83" stroke-width="6"/>
+  <circle cx="321" cy="374" r="18" fill="#72865a" stroke="#e0ba83" stroke-width="6"/>
+  <path d="M214 374h84" stroke="#d7b66f" stroke-width="9" stroke-linecap="round"/>
 </svg>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Neon Snake — Spiel-Hub</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#263a3c">
 <style>
   :root{
     --bg:#0b0f14; --surface:#121a23; --surface2:#1a2430; --line:#22303e;
@@ -97,8 +97,9 @@
   #newBest{ display:none; margin:-8px 0 16px; font-size:12px; font-weight:800; color:var(--gold);
             letter-spacing:.14em; }
 </style>
+<link rel="stylesheet" href="retro-games.css">
 </head>
-<body>
+<body class="game-snake">
 <div id="app">
   <header>
     <div class="row1">
@@ -209,14 +210,21 @@ function stopSession(){
 /* ---------------- audio (tiny synth, no assets) ---------------- */
 let AC = null, master = null;
 function ac(){
-  if(!AC){
-    AC = new (window.AudioContext || window.webkitAudioContext)();
-    master = AC.createGain();
-    master.gain.value = 1.5;
-    master.connect(AC.destination);
-  }
-  if(AC.state === 'suspended') AC.resume();
-  return AC;
+  try{
+    if(!AC){
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if(!AudioContextClass) return null;
+      AC = new AudioContextClass();
+      master = AC.createGain();
+      master.gain.value = 1.5;
+      master.connect(AC.destination);
+    }
+    if(AC.state === 'suspended'){
+      const resume = AC.resume();
+      if(resume && resume.catch) resume.catch(function(){});
+    }
+    return AC;
+  }catch(e){ AC = null; master = null; return null; }
 }
 function tone(f, dur, type, vol, when){
   if(!sound) return;
@@ -297,9 +305,9 @@ function eat(){
   const pts = 10 * chain;
   score += pts;
   const px = (food.x + 0.5) * cs, py = (food.y + 0.5) * cs;
-  burst(px, py, '#fde047', 9);
-  burst(px, py, '#2dd4bf', 6);
-  flyText(px, py - cs, '+' + pts, '#fde047');
+  burst(px, py, '#e4c47c', 9);
+  burst(px, py, '#9cab70', 6);
+  flyText(px, py - cs, '+' + pts, '#e4c47c');
   sEat(chain);
   interval = Math.max(70, 210 - Math.floor(pellets / 10) * 28);
   placeFood();
@@ -403,65 +411,28 @@ function rr(x, y, w, h, r){
 }
 let dt = 0;
 function draw(now){
-  ctx.clearRect(0, 0, size, size);
-  // faint grid
-  ctx.strokeStyle = 'rgba(255,255,255,.05)';
-  ctx.lineWidth = 1;
-  for(let i = 1; i < GRID; i++){
-    ctx.beginPath(); ctx.moveTo(i * cs, 0); ctx.lineTo(i * cs, size); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, i * cs); ctx.lineTo(size, i * cs); ctx.stroke();
+  ctx.clearRect(0,0,size,size);
+  ctx.fillStyle='#78905a';ctx.fillRect(0,0,size,size);
+  for(let y=0;y<GRID;y++)for(let x=0;x<GRID;x++){
+    const n=(x*37+y*19)%7;
+    ctx.fillStyle=n<2?'rgba(218,226,167,.12)':n>5?'rgba(37,69,37,.1)':'rgba(255,255,255,.025)';
+    ctx.fillRect(x*cs,y*cs,cs,cs);
   }
-  // food pellet (gold, pulsing)
-  const pulse = 1 + Math.sin(now / 260) * 0.1;
-  ctx.shadowColor = 'rgba(253,224,71,.8)'; ctx.shadowBlur = 14;
-  ctx.fillStyle = '#fde047';
-  const fw = cs * 0.58 * pulse;
-  rr((food.x + 0.5) * cs - fw / 2, (food.y + 0.5) * cs - fw / 2, fw, fw, fw * 0.32);
-  ctx.fill();
-  ctx.shadowBlur = 0;
-  // snake (tail fades, head glows brightest)
-  for(let i = snake.length - 1; i >= 0; i--){
-    const c = snake[i];
-    const a = 1 - (i / Math.max(snake.length, 1)) * 0.62;
-    ctx.shadowColor = 'rgba(45,212,191,.65)';
-    ctx.shadowBlur = i === 0 ? 16 : 9;
-    ctx.fillStyle = i === 0 ? '#7df7dd' : 'rgba(45,212,191,' + a.toFixed(3) + ')';
-    rr(c.x * cs + 2, c.y * cs + 2, cs - 4, cs - 4, cs * 0.28);
-    ctx.fill();
+  ctx.strokeStyle='rgba(40,65,37,.12)';ctx.lineWidth=1;
+  for(let i=1;i<GRID;i++){ctx.beginPath();ctx.moveTo(i*cs,0);ctx.lineTo(i*cs,size);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*cs);ctx.lineTo(size,i*cs);ctx.stroke()}
+  const pulse=1+Math.sin(now/430)*.045,fx=(food.x+.5)*cs,fy=(food.y+.5)*cs,fw=cs*.48*pulse;
+  ctx.save();ctx.translate(fx,fy);ctx.fillStyle='#a8402d';ctx.strokeStyle='#642c20';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-fw*.45);ctx.bezierCurveTo(fw*.8,-fw*.8,fw*.82,fw*.16,0,fw*.48);ctx.bezierCurveTo(-fw*.75,fw*.2,-fw*.76,-fw*.62,0,-fw*.45);ctx.fill();ctx.stroke();
+  ctx.fillStyle='rgba(255,222,180,.48)';ctx.beginPath();ctx.ellipse(-fw*.2,-fw*.17,fw*.12,fw*.22,-.5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#5d462c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-fw*.38);ctx.lineTo(fw*.06,-fw*.72);ctx.stroke();ctx.fillStyle='#6e8b47';ctx.beginPath();ctx.ellipse(fw*.22,-fw*.62,fw*.19,fw*.08,.5,0,Math.PI*2);ctx.fill();ctx.restore();
+  for(let i=snake.length-1;i>=0;i--){
+    const c=snake[i],a=1-(i/Math.max(snake.length,1))*.48,x=c.x*cs+2,y=c.y*cs+2,w=cs-4;
+    const g=ctx.createLinearGradient(x,y,x,y+w);g.addColorStop(0,i===0?'#c0d58b':'#9eb677');g.addColorStop(.34,i===0?'#64854d':'#63804a');g.addColorStop(1,'#344f35');
+    ctx.fillStyle=g;ctx.globalAlpha=a;ctx.strokeStyle='rgba(35,57,34,.7)';ctx.lineWidth=1.3;rr(x,y,w,w,cs*.32);ctx.fill();ctx.stroke();
+    ctx.globalAlpha=a*.42;ctx.strokeStyle='#eef0c7';ctx.lineWidth=Math.max(1,cs*.055);ctx.beginPath();ctx.moveTo(x+cs*.22,y+cs*.2);ctx.quadraticCurveTo(x+cs*.42,y+cs*.12,x+cs*.69,y+cs*.21);ctx.stroke();ctx.globalAlpha=1;
   }
-  ctx.shadowBlur = 0;
-  // eye on the head, offset toward travel direction
-  if(snake.length){
-    const h = snake[0];
-    ctx.fillStyle = '#06251f';
-    ctx.beginPath();
-    ctx.arc((h.x + 0.5 + dir.x * 0.18) * cs, (h.y + 0.5 + dir.y * 0.18) * cs, cs * 0.08, 0, 7);
-    ctx.fill();
-  }
-  // particles
-  for(let i = particles.length - 1; i >= 0; i--){
-    const p = particles[i];
-    p.t += dt;
-    if(p.t >= p.life){ particles.splice(i, 1); continue; }
-    p.vy += 380 * dt;
-    p.x += p.vx * dt; p.y += p.vy * dt;
-    ctx.globalAlpha = 1 - p.t / p.life;
-    ctx.fillStyle = p.color;
-    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
-  }
-  ctx.globalAlpha = 1;
-  // paused veil
-  if(paused && playing){
-    ctx.fillStyle = 'rgba(5,8,12,.6)';
-    ctx.fillRect(0, 0, size, size);
-    ctx.fillStyle = '#e6edf3';
-    ctx.textAlign = 'center';
-    ctx.font = '800 ' + Math.round(size * 0.07) + 'px ui-rounded, system-ui, sans-serif';
-    ctx.fillText('PAUSED', size / 2, size / 2 - 6);
-    ctx.fillStyle = '#8b9bab';
-    ctx.font = '600 ' + Math.round(size * 0.035) + 'px ui-rounded, system-ui, sans-serif';
-    ctx.fillText('tap the board to resume', size / 2, size / 2 + size * 0.045);
-  }
+  if(snake.length){const h=snake[0],cx=(h.x+.5)*cs,cy=(h.y+.5)*cs;ctx.fillStyle='#202b20';const ex=cx+dir.x*cs*.13-dir.y*cs*.15,ey=cy+dir.y*cs*.13+dir.x*cs*.15;ctx.beginPath();ctx.arc(ex,ey,cs*.055,0,Math.PI*2);ctx.arc(cx+dir.x*cs*.13+dir.y*cs*.15,cy+dir.y*cs*.13-dir.x*cs*.15,cs*.055,0,Math.PI*2);ctx.fill()}
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.t+=dt;if(p.t>=p.life){particles.splice(i,1);continue}p.vy+=380*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.color;ctx.fillRect(p.x-p.size/2,p.y-p.size/2,p.size,p.size)}
+  ctx.globalAlpha=1;
+  if(paused&&playing){ctx.fillStyle='rgba(26,38,28,.62)';ctx.fillRect(0,0,size,size);ctx.fillStyle='#fff4d6';ctx.textAlign='center';ctx.font='700 '+Math.round(size*.07)+'px Georgia,serif';ctx.fillText('PAUSED',size/2,size/2-6);ctx.fillStyle='#f0e8d2';ctx.font='13px Verdana,sans-serif';ctx.fillText('tap the garden to resume',size/2,size/2+size*.045)}
 }
 
 /* ---------------- main loop ---------------- */

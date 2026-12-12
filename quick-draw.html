@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Quick Draw — Spiel-Hub</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#263a3c">
 <style>
   :root{
     --bg:#0b0f14; --surface:#121a23; --surface2:#1a2430; --line:#22303e;
@@ -58,7 +58,7 @@
               background-size:36px 36px;
               box-shadow:0 18px 50px rgba(0,0,0,.5); cursor:crosshair; }
   #fx{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; }
-  #flash{ position:absolute; inset:0; background:rgba(248,113,113,.16); opacity:0;
+  #flash{ position:absolute; inset:0; background:rgba(141,57,45,.18); opacity:0;
           pointer-events:none; z-index:4; }
   #flash.on{ animation:flashA .3s ease-out; }
   @keyframes flashA{ 0%{ opacity:0; } 30%{ opacity:1; } 100%{ opacity:0; } }
@@ -119,8 +119,9 @@
   #newBest{ display:none; margin:-8px 0 16px; font-size:12px; font-weight:800; color:var(--gold);
             letter-spacing:.14em; }
 </style>
+<link rel="stylesheet" href="retro-games.css">
 </head>
-<body>
+<body class="game-quick">
 <div id="app">
   <header>
     <div class="row1">
@@ -235,14 +236,21 @@ function stopSession(){
 /* ---------------- audio (tiny synth, no assets) ---------------- */
 let AC = null, master = null;
 function ac(){
-  if(!AC){
-    AC = new (window.AudioContext || window.webkitAudioContext)();
-    master = AC.createGain();
-    master.gain.value = 1.5;
-    master.connect(AC.destination);
-  }
-  if(AC.state === 'suspended') AC.resume();
-  return AC;
+  try{
+    if(!AC){
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if(!AudioContextClass) return null;
+      AC = new AudioContextClass();
+      master = AC.createGain();
+      master.gain.value = 1.5;
+      master.connect(AC.destination);
+    }
+    if(AC.state === 'suspended'){
+      const resume = AC.resume();
+      if(resume && resume.catch) resume.catch(function(){});
+    }
+    return AC;
+  }catch(e){ AC = null; master = null; return null; }
 }
 function tone(f, dur, type, vol, when){
   if(!sound) return;
@@ -314,9 +322,9 @@ function hit(){
   score += pts;
   scoreEl.textContent = score;
   bestEl.textContent = 'BEST ' + Math.max(best, score);
-  flyText(tx, ty - r - 6, '+' + pts, '#fde047');
+  flyText(tx, ty - r - 6, '+' + pts, '#e5c881');
   hitRing(tx, ty);
-  burst(tx, ty, '#f87171', 12);
+  burst(tx, ty, '#ad513c', 12);
   if(streak >= 2){
     streakEl.textContent = '×' + streak + ' STREAK';
     streakEl.classList.remove('show'); void streakEl.offsetWidth; streakEl.classList.add('show');

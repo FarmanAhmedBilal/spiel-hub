@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Spiel-Hub — Two-player grid race</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="pixel.css">
+</head>
+<body class="game-body">
+<div class="game-wrap">
+  <header class="game-head">
+    <a class="back" href="index.html">&lt; HUB</a>
+    <span class="title">Grid Race</span>
+    <div class="game-tools"><button class="icon-btn" id="soundBtn" title="Toggle sound" aria-label="Toggle sound"></button></div>
+  </header>
+
+  <div class="hud">
+    <div><span>STATUS</span><b id="hudStatus">LOBBY</b></div>
+    <div><span>YOU</span><b id="hudYou">0</b></div>
+    <div><span>OPPONENT</span><b id="hudThem">0</b></div>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="board"></canvas>
+    <div class="overlay open" id="overlay">
+      <div class="panel">
+        <p class="eyebrow">Best of three</p>
+        <h2 class="heading-2">GRID RACE</h2>
+        <p class="body-6">Race through the grid to collect 8 pellets. Avoid walls and both tails. Two devices, one room code.</p>
+        <button class="btn btn-primary" id="createBtn">CREATE ROOM</button>
+        <div class="divider">OR</div>
+        <div class="join-row">
+          <input class="field" id="joinInput" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" spellcheck="false">
+          <button class="btn" id="joinBtn">JOIN</button>
+        </div>
+        <p class="caption-5" id="joinError" role="alert"></p>
+        <div class="code-box" id="codeBox" hidden>
+          <span class="code" id="roomCode"></span>
+          <p class="hint">Share this code. The race starts when your friend joins.</p>
+        </div>
+        <div class="status" id="status" data-state="waiting" hidden>WAITING FOR PLAYER</div>
+        <a class="link" href="index.html">Back to hub</a>
+      </div>
+    </div>
+  </div>
+  <p class="caption-5" style="text-align:center;color:var(--mute)">Swipe or arrow keys to steer. Host screen runs the race.</p>
+</div>
+
+<script src="peerjs.min.js"></script>
+<script src="ads.js" data-context="game"></script>
+<script>
+'use strict';
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  var canvas=$('board'),ctx=canvas.getContext('2d');
+  var overlay=$('overlay'),stage=$('stage');
+  var soundOn=true;try{soundOn=JSON.parse(localStorage.getItem('hub-v1')||'{}').sound!==false;}catch(e){}
+  function paintSound(){$('soundBtn').textContent=soundOn?'SOUND ON':'SOUND OFF';}
+  $('soundBtn').addEventListener('click',function(){
+    soundOn=!soundOn;try{localStorage.setItem('hub-v1',JSON.stringify({sound:soundOn}));}catch(e){}paintSound();
+  });paintSound();
+
+  var ac=null;
+  function beep(f,d){
+    if(!soundOn)return;
+    try{
+      ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+      if(ac.state==='suspended')ac.resume();
+      var o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;
+      g.gain.setValueAtTime(.0001,ac.currentTime);g.gain.exponentialRampToValueAtTime(.14,ac.currentTime+.01);
+      g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);
+      o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d+.02);
+    }catch(e){}
+  }
+
+  var COLS=20,ROWS=14,CELL=32;
+  var peer=null,conn=null,host=false,code='',you=0,scoreA=0,scoreB=0,race=0;
+
+  var state=null,tickTimer=null,phase='idle',result='';
+  function shortCode(){var c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='';for(var i=0;i<4;i++)s+=c.charAt(Math.floor(Math.random()*c.length));return s;}
+  function setStatus(t,s){var el=$('status');el.hidden=false;el.textContent=t;el.setAttribute('data-state',s||'waiting');}
+  function hideStatus(){$('status').hidden=true;}
+  function msg(m){if(conn&&conn.open)try{conn.send(m);}catch(e){}}
+  function fail(t){$('joinError').textContent=t;setStatus('CONNECTION FAILED','error');}
+  function wireConn(){
+    conn.on('data',function(m){
+      if(!m||typeof m!=='object')return;
+      if(m.t==='hello'){
+        if(host&&String(m.code||'').toUpperCase()!==code){fail('Wrong room code.');return;}
+        hideStatus();overlay.classList.remove('open');beep(660,.1);
+        if(host)startRace(1);
+      }else if(m.t==='dir'){
+        if(!state||state.over)return;
+        var d=state.db;
+        if(d.x!==-m.x||d.y!==-m.y){state.db={x:m.x,y:m.y};}
+      }else if(m.t==='state'){
+        state=m.state;scoreA=m.a;scoreB=m.b;race=m.race;you=host?0:1;
+        if(state&&!state.over&&phase!=='over'){phase='play';hideStatus();overlay.classList.remove('open');}
+        if(m.ended&&phase!=='over'){
+          var guestWon=m.winner?(m.winner==='b'):null;
+          endRace(guestWon,m.reason);
+        }
+      }else if(m.t==='close'){
+        endRace(null,'Opponent left the room');
+      }
+    });
+    conn.on('error',function(){fail('Connection lost. Try a new room.');});
+    conn.on('close',function(){if(phase!=='idle')endRace(null,'Opponent left the room');});
+  }
+  $('createBtn').addEventListener('click',function(){
+    if(peer)peer.destroy();
+    $('joinError').textContent='';setStatus('CONNECTING...');
+    code=shortCode();host=true;
+    peer=new Peer('SPIELHUB-'+code);
+    peer.on('open',function(){$('roomCode').textContent=code;$('codeBox').hidden=false;setStatus('WAITING FOR PLAYER');});
+    peer.on('connection',function(c){conn=c;wireConn();});
+    peer.on('error',function(err){fail(err&&err.type==='peer-unavailable'?'Room code not found.':'Could not connect. Check your internet.');});
+  });
+  $('joinBtn').addEventListener('click',function(){
+    var c=$('joinInput').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+    if(c.length!==4){$('joinError').textContent='Enter the 4-letter code.';return;}
+    if(peer)peer.destroy();
+    $('joinError').textContent='';setStatus('CONNECTING...');
+    peer=new Peer();
+    peer.on('open',function(){
+      host=false;code=c;conn=peer.connect('SPIELHUB-'+c,{reliable:true});
+      conn.on('open',function(){msg({t:'hello',code:c});});wireConn();
+    });
+    peer.on('error',function(err){fail(err&&err.type==='peer-unavailable'?'Room code not found.':'Could not connect. Check your internet.');});
+  });
+
+  function spawn(){
+    var s={a:[{x:6,y:7},{x:5,y:7},{x:4,y:7}],b:[{x:13,y:6},{x:14,y:6},{x:15,y:6}],da:{x:1,y:0},db:{x:-1,y:0},food:{x:Math.floor(Math.random()*COLS),y:Math.floor(Math.random()*ROWS)},eaten:0,over:false,winner:null};
+    return s;
+  }
+  function startRace(n){
+    race=n;result='';state=spawn();you=host?0:1;phase=host?'play':'between';
+    if(!host)setTimeout(function(){phase='play';},700);
+    broadcast();tickTimer=setInterval(tick,150);
+  }
+  function tick(){
+    if(!host||!state||state.over)return;
+    var s=state;
+    s.a.unshift({x:s.a[0].x+s.da.x,y:s.a[0].y+s.da.y});
+    s.b.unshift({x:s.b[0].x+s.db.x,y:s.b[0].y+s.db.y});
+    var hA=s.a[0],hB=s.b[0];
+    function inside(p){return p.x>=0&&p.x<COLS&&p.y>=0&&p.y<ROWS;}
+    function selfHit(snake){return snake.slice(1).some(function(p){return p.x===snake[0].x&&p.y===snake[0].y;});}
+    var crashA=!inside(hA)||selfHit(s.a);
+    var crashB=!inside(hB)||selfHit(s.b);
+    if(s.a.slice(1).some(function(p){return p.x===hB.x&&p.y===hB.y;}))crashB=true;
+    if(s.b.slice(1).some(function(p){return p.x===hA.x&&p.y===hA.y;}))crashA=true;
+    if(hA.x===hB.x&&hB.y===hA.y){crashA=true;crashB=true;}
+    if(!crashA&&hA.x===s.food.x&&hA.y===s.food.y){s.eaten++;if(s.eaten>=8)crashB=true;else s.food={x:Math.floor(Math.random()*COLS),y:Math.floor(Math.random()*ROWS)};beep(760,.08);}
+    if(!crashB&&hB.x===s.food.x&&hB.y===s.food.y){s.eaten++;if(s.eaten>=8)crashA=true;else s.food={x:Math.floor(Math.random()*COLS),y:Math.floor(Math.random()*ROWS)};beep(520,.08);}
+    if(crashA||crashB){s.over=true;s.winner=crashA&&crashB?'draw':crashA?'b':'a';}
+    if(!crashA)s.a.pop();if(!crashB)s.b.pop();
+    broadcast(false);
+    if(s.over){
+      clearInterval(tickTimer);
+      if(s.winner==='a')scoreA++;else if(s.winner==='b')scoreB++;
+      if(scoreA>=2||scoreB>=2){
+        var wonA=scoreA>scoreB;
+        broadcast(true,wonA?'a':'b');
+        setTimeout(function(){endRace(host?wonA:!wonA);},500);
+      }else{
+        setTimeout(function(){startRace(race+1);},1200);
+      }
+    }
+  }
+  function broadcast(ended,winner,reason){
+    msg({t:'state',state:state,you:host?0:1,a:scoreA,b:scoreB,race:race,ended:!!ended,winner:winner||null,reason:reason||null});
+  }
+  function endRace(won,reason){
+    if(phase==='over')return;
+    phase='over';clearInterval(tickTimer);
+    result=reason||(won===null?'DRAW':won?'YOU WIN THE MATCH':'YOU LOSE THE MATCH');
+    beep(won===false?180:880,.3);
+    var wonRecord=won===undefined?null:won;
+    var key='grid-race-v1',d={};try{d=JSON.parse(localStorage.getItem(key)||'{}');}catch(e){}
+    d.games=(d.games||0)+1;if(wonRecord)d.best=Math.max(d.best||0,2);d.last=Date.now();
+    try{localStorage.setItem(key,JSON.stringify(d));}catch(e){}
+    var mine=host?scoreA:scoreB,theirs=host?scoreB:scoreA;
+    var panel=overlay.querySelector('.panel');
+    panel.innerHTML='<p class="eyebrow">Match complete</p><h2 class="heading-2">'+result+'</h2>'+
+      '<p class="body-3">YOU '+mine+' / '+theirs+' OPPONENT</p>'+
+      '<button class="btn btn-primary btn-lg" id="againBtn">NEW ROOM</button>'+
+      '<a class="link" href="index.html">Back to hub</a>';
+    overlay.classList.add('open');
+    $('againBtn').addEventListener('click',function(){location.reload();});
+  }
+
+  function steer(dx,dy){
+    var s=state;if(!s||s.over)return;
+    var d=you===0?s.da:s.db;
+    if(d.x!==-dx||d.y!==-dy){
+      if(host){if(you===0)s.da={x:dx,y:dy};else s.db={x:dx,y:dy};}
+      else msg({t:'dir',x:dx,y:dy});
+    }
+  }
+  window.addEventListener('keydown',function(e){
+    var k=e.key.toLowerCase();
+    if(k==='arrowup'||k==='w')steer(0,-1);
+    else if(k==='arrowdown'||k==='s')steer(0,1);
+    else if(k==='arrowleft'||k==='a')steer(-1,0);
+    else if(k==='arrowright'||k==='d')steer(1,0);
+  });
+  var sx=0,sy=0;
+  stage.addEventListener('pointerdown',function(e){sx=e.clientX;sy=e.clientY;});
+  stage.addEventListener('pointerup',function(e){
+    var dx=e.clientX-sx,dy=e.clientY-sy;
+    if(Math.abs(dx)>Math.abs(dy))steer(dx>0?1:-1,0);else steer(0,dy>0?1:-1);
+  });
+
+  function draw(){
+    requestAnimationFrame(draw);
+    var w=COLS*CELL,h=ROWS*CELL,dpr=window.devicePixelRatio||1;
+    canvas.width=w*dpr;canvas.height=h*dpr;
+    canvas.style.width='100%';canvas.style.height='auto';canvas.style.aspectRatio=COLS+' / '+ROWS;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.fillStyle='#79905a';ctx.fillRect(0,0,w,h);
+    for(var gy=0;gy<ROWS;gy++){ctx.fillStyle=gy%2?'rgba(230,228,178,.07)':'rgba(39,65,37,.07)';ctx.fillRect(0,gy*CELL,w,CELL);}
+    ctx.strokeStyle='rgba(247,236,204,.18)';ctx.lineWidth=1;
+    for(var x=0;x<=COLS;x++){ctx.beginPath();ctx.moveTo(x*CELL,0);ctx.lineTo(x*CELL,h);ctx.stroke();}
+    for(var y=0;y<=ROWS;y++){ctx.beginPath();ctx.moveTo(0,y*CELL);ctx.lineTo(w,y*CELL);ctx.stroke();}
+    ctx.strokeStyle='#b69c68';ctx.lineWidth=5;ctx.strokeRect(2,2,w-4,h-4);
+    if(state){
+      var fx=state.food.x*CELL+CELL/2,fy=state.food.y*CELL+CELL/2;ctx.fillStyle='#a8402d';ctx.strokeStyle='#713026';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(fx,fy,9,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.strokeStyle='#57442d';ctx.beginPath();ctx.moveTo(fx,fy-7);ctx.lineTo(fx+2,fy-13);ctx.stroke();ctx.fillStyle='#718c49';ctx.beginPath();ctx.ellipse(fx+6,fy-10,5,2,Math.PI/5,0,Math.PI*2);ctx.fill();
+      drawSnake(state.a,'#6e8b51');drawSnake(state.b,'#a55c45');
+      if(state.over){ctx.fillStyle='rgba(34,42,31,.72)';ctx.fillRect(0,0,w,h);ctx.fillStyle='#fff4d8';ctx.font='bold 26px Georgia,serif';ctx.textAlign='center';ctx.fillText(state.winner==='a'?'HOST WINS':state.winner==='b'?'GUEST WINS':'DRAW',w/2,h/2);ctx.textAlign='left';}
+    }
+    $('hudStatus').textContent=phase==='play'?'RACE '+race:phase==='over'?'FINISHED':'LOBBY';
+    $('hudYou').textContent=host?scoreA:scoreB;
+    $('hudThem').textContent=host?scoreB:scoreA;
+  }
+  function drawSnake(s,c){
+    s.forEach(function(p,i){
+      var x=p.x*CELL+2,y=p.y*CELL+2,g=ctx.createLinearGradient(x,y,x,y+CELL-4);
+      g.addColorStop(0,i===0?'#d1d799':c);g.addColorStop(.48,c);g.addColorStop(1,'#344a35');
+      ctx.fillStyle=g;ctx.strokeStyle='rgba(35,48,31,.65)';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x,y,CELL-4,CELL-4,8);ctx.fill();ctx.stroke();
+      if(i===0){ctx.fillStyle='#253026';ctx.beginPath();ctx.arc(x+CELL*.25,y+CELL*.33,2,0,Math.PI*2);ctx.arc(x+CELL*.58,y+CELL*.33,2,0,Math.PI*2);ctx.fill();}
+    });
+  }
+  draw();
+  window.addEventListener('beforeunload',function(){msg({t:'close'});});
+})();
+</script>
+</body>
+</html>

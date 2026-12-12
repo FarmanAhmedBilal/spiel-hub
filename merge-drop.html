@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#263a3c">
 <title>MERGE DROP — a minimalist merge puzzle</title>
 <style>
   /* ============ THEME ============ */
@@ -152,8 +152,9 @@
   #newBest{ display:none; margin:-8px 0 16px; font-size:12px; font-weight:800; color:var(--gold);
             letter-spacing:.14em; }
 </style>
+<link rel="stylesheet" href="retro-games.css">
 </head>
-<body>
+<body class="game-merge">
 
 <div id="app">
   <header>
@@ -255,9 +256,9 @@
    ===================================================================== */
 
 const COLS = 6, ROWS = 7, GAP = 6;
-const COLORS = { 2:'#2dd4bf', 4:'#4ade80', 8:'#facc15', 16:'#fb923c', 32:'#f87171',
-                 64:'#f472b6', 128:'#a78bfa', 256:'#818cf8', 512:'#60a5fa',
-                 1024:'#e879f9', 2048:'#fde047' };
+const COLORS = { 2:'#a7b88c', 4:'#78966e', 8:'#d2ae67', 16:'#bf8251', 32:'#b9654f',
+                 64:'#8d6e9c', 128:'#668a99', 256:'#c5a35b', 512:'#9a7951',
+                 1024:'#a75b44', 2048:'#d5b967' };
 
 const boardEl   = document.getElementById('board');
 const boardWrap = document.getElementById('boardWrap');
@@ -319,14 +320,21 @@ function makeSpawn(){
 /* ---------------- audio (tiny synth, no assets) ---------------- */
 let AC = null, master = null;
 function ac(){
-  if(!AC){
-    AC = new (window.AudioContext || window.webkitAudioContext)();
-    master = AC.createGain();
-    master.gain.value = 1.5;                 // phone speakers need the help
-    master.connect(AC.destination);
-  }
-  if(AC.state === 'suspended') AC.resume();
-  return AC;
+  try{
+    if(!AC){
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if(!AudioContextClass) return null;
+      AC = new AudioContextClass();
+      master = AC.createGain();
+      master.gain.value = 1.5;
+      master.connect(AC.destination);
+    }
+    if(AC.state === 'suspended'){
+      const resume = AC.resume();
+      if(resume && resume.catch) resume.catch(function(){});
+    }
+    return AC;
+  }catch(e){ AC = null; master = null; return null; }
 }
 function tone(f, dur, type, vol, when){
   if(!sound) return;

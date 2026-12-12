@@ -1,13 +1,13 @@
 {
   "name": "Spiel-Hub",
   "short_name": "Spiel-Hub",
-  "description": "A collection of quick arcade games: puzzles, reflex challenges, stacking, and first-person shooting.",
+  "description": "A collection of quick browser arcade games, from thoughtful puzzles to a wooden tower builder and room-code multiplayer.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0d1218",
-  "theme_color": "#0d1218",
+  "background_color": "#172a30",
+  "theme_color": "#172a30",
   "icons": [
     {
       "src": "icon.svg",

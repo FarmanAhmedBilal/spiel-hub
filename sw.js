@@ -1,9 +1,13 @@
-/* Merge Drop arcade service worker — cache-first so everything plays offline. */
-const CACHE = 'merge-drop-v4';
+/* Spiel-Hub service worker.
+   Pages are network-first so a new deploy shows at once; the cache is the
+   fallback for offline play. Other assets are cache-first. */
+const CACHE = 'merge-drop-v13';
 const ASSETS = [
   './', './index.html', './merge-drop.html',
   './neon-snake.html', './quick-draw.html', './range-zero.html', './stack-up.html',
-  './manifest.webmanifest', './icon.svg', './privacy.html', './games.js',
+  './button-duel.html', './grid-race.html', './brick-rally.html', './lane-dash.html', './peerjs.min.js', './pixel.css',
+  './manifest.webmanifest', './icon.svg', './privacy.html', './games.js', './retro-games.css',
+  './fonts/PressStart2P-Regular.ttf', './fonts/VT323-Regular.ttf',
   './ads.js', './ads.json'
 ];
 
@@ -20,6 +24,17 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  const isPage = e.request.mode === 'navigate' || e.request.destination === 'document';
+  if (isPage) {
+    e.respondWith(
+      fetch(e.request).then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        return res;
+      }).catch(() => caches.match(e.request).then((hit) => hit || caches.match('./index.html')))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
       const copy = res.clone();

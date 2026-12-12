@@ -1,0 +1,125 @@
+/* Spiel-Hub game screens: a grounded, late-90s arcade cabinet treatment. */
+:root{
+  --retro-paper:#eee7d4;
+  --retro-paper-light:#f9f4e6;
+  --retro-ink:#252a25;
+  --retro-muted:#5d6259;
+  --retro-edge:#7b786b;
+  --retro-wood:#795431;
+  --retro-brass:#a97931;
+  --retro-red:#8d392d;
+  --retro-blue:#335f73;
+}
+*{box-sizing:border-box}
+body{
+  color:var(--retro-ink)!important;
+  background:#20343a!important;
+  background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 5px),linear-gradient(135deg,#2c4141,#172a31 72%)!important;
+  font-family:Verdana,Arial,sans-serif!important;
+}
+button{font-family:Verdana,Arial,sans-serif}
+#app{color:var(--retro-ink)}
+.title,.brand{font-family:Georgia,'Times New Roman',serif!important;color:var(--retro-paper)!important;letter-spacing:.12em!important}
+.score,.metric b,.stats b,.stat b{font-family:Georgia,'Times New Roman',serif!important;color:var(--retro-ink)!important;text-shadow:none!important;font-variant-numeric:tabular-nums}
+.best,.slabel,.hint,.metric span,.health-head,.ghead,.label{color:var(--retro-muted)!important;text-shadow:none!important}
+.hud,.row2,.growth{
+  background:var(--retro-paper)!important;
+  border:2px outset #c3bba7!important;
+  border-radius:3px!important;
+  box-shadow:inset 1px 1px #fffaf0,2px 2px 0 rgba(0,0,0,.25)!important;
+}
+.hud{color:var(--retro-ink)}
+.hubbtn,.pill,.iconbtn,.rbtn,.round,.control,.btn,.icon-btn,.game-head .back,.game-body .btn{
+  border:2px outset #bcb39d!important;
+  border-radius:3px!important;
+  background:linear-gradient(#f8f3e6,#d9d1bd)!important;
+  color:#25302d!important;
+  box-shadow:inset 1px 1px #fff!important;
+  text-decoration:none;
+}
+.hubbtn:hover,.pill:hover,.iconbtn:hover,.rbtn:hover,.round:hover,.control:hover,.btn:hover,.icon-btn:hover,.game-head .back:hover{
+  border-color:#9a825c!important;color:#702d21!important;filter:brightness(1.04)
+}
+.btn.primary,.btn-primary,.control.fire{
+  background:linear-gradient(#c6904d,#95602d)!important;
+  border:2px outset #d3a46b!important;
+  color:#fff9e9!important;
+  text-shadow:0 1px 1px #50351d;
+  box-shadow:inset 1px 1px rgba(255,255,255,.32),2px 2px 0 rgba(0,0,0,.24)!important;
+}
+.btn.primary:hover,.btn-primary:hover,.control.fire:hover{filter:brightness(1.08)}
+.iconbtn svg,.rbtn svg,.round svg{filter:none}
+#stage,#arena{
+  border:3px ridge #aea68f!important;
+  border-radius:3px!important;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),4px 5px 0 rgba(0,0,0,.25)!important;
+}
+.overlay{background:rgba(14,23,25,.72)!important;backdrop-filter:blur(2px)!important}
+.card,.overlay .panel{
+  background:var(--retro-paper)!important;
+  color:var(--retro-ink)!important;
+  border:3px ridge #c0b7a1!important;
+  border-radius:4px!important;
+  box-shadow:7px 8px 0 rgba(0,0,0,.36)!important;
+}
+.card p,.overlay .panel p,.rules li{color:var(--retro-muted)!important}
+.card h1,.card h2,.overlay .panel h2,.eyebrow{color:#684a2b!important;text-shadow:none!important}
+.rules .chip,.card .chip{border:1px solid rgba(36,39,32,.25);border-radius:3px!important}
+.stats div,.stat,.endstats div,.bestRow,.chip,.records-panel,.code-box{
+  background:var(--retro-paper-light)!important;
+  color:var(--retro-ink)!important;
+  border:1px solid #c4bba5!important;
+  border-radius:3px!important;
+}
+.stats span,.stat span,.endstats span{color:var(--retro-muted)!important}
+.secondary,.card a,.link,.footer-links a{color:#153f8b!important;text-decoration:underline!important}
+.secondary:hover,.card a:hover,.link:hover,.footer-links a:hover{color:#6a2476!important}
+#newBest{color:#7a3c1d!important}
+footer{color:#e6dfce!important;text-shadow:0 1px 2px #17272b}
+#pauseShade{background:rgba(23,36,31,.7)!important;color:#fff5dc!important}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #e3bd73!important;outline-offset:3px!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Stack Up: open air and cut timber, rather than an abstract grid. */
+.game-stack #stage{background:#87b9cf!important;border-color:#d8d1bc!important}
+.game-stack .hud{background:rgba(249,244,230,.94)!important}
+.game-stack .overlay{background:rgba(21,37,39,.46)!important}
+.game-stack .card .eyebrow{color:#815529!important}
+
+/* Merge Drop: glazed tiles sitting on a worn wooden game board. */
+.game-merge #boardWrap{background:linear-gradient(135deg,#765537,#4c3828)!important;border-color:#bca982!important}
+.game-merge .cell{background:rgba(244,232,198,.22)!important;border:1px solid rgba(255,255,255,.12)}
+.game-merge .face{position:relative;overflow:hidden;border-radius:4px!important;border:1px solid rgba(40,35,27,.4);box-shadow:inset 0 2px 2px rgba(255,255,255,.48),inset 0 -4px 0 rgba(40,31,23,.28),0 2px 4px rgba(0,0,0,.28)!important}
+.game-merge .face::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.25),transparent 34%,rgba(48,38,27,.12)),repeating-linear-gradient(0deg,transparent 0 8px,rgba(255,255,255,.055) 8px 9px)}
+.game-merge .face span{position:relative;z-index:1;text-shadow:0 1px rgba(255,255,255,.35)}
+.game-merge #boardWrap.danger{box-shadow:inset 0 0 0 3px #9a392d,4px 5px 0 rgba(0,0,0,.25)!important}
+
+/* Snake: a small garden patch, not a glowing circuit board. */
+.game-snake #boardWrap{background:#69824d!important;border-color:#a9a184!important;border-radius:4px!important;box-shadow:inset 0 0 0 5px #765b39,4px 5px 0 rgba(0,0,0,.28)!important}
+.game-snake #chain{color:#7a481d!important;border-color:#a97931!important;box-shadow:none!important;border-radius:3px!important}
+.game-snake .bar{background:#bcb79e!important;border:1px inset #7b786b;border-radius:3px!important}
+.game-snake .bar i{background:#73924d!important;border-radius:2px!important}
+
+/* Quick Draw: a timber-sided practice booth with a painted bullseye. */
+.game-quick #boardWrap{background-color:#83603d!important;background-image:repeating-linear-gradient(0deg,rgba(45,28,14,.14) 0 2px,transparent 2px 21px),repeating-linear-gradient(90deg,rgba(255,235,195,.06) 0 1px,transparent 1px 58px)!important;border-color:#c3a16c!important;border-radius:3px!important}
+.game-quick #target svg{filter:drop-shadow(1px 2px 2px rgba(0,0,0,.45))!important}
+.game-quick #target svg circle:first-child,.game-quick #target svg line{stroke:#f1e4c4!important}
+.game-quick #target svg circle:last-child{fill:#8d392d!important}
+.game-quick #ring{border-color:#8d392d!important;box-shadow:none!important}
+.game-quick .bar{background:#bcb79e!important;border:1px inset #7b786b;border-radius:2px!important}
+.game-quick .bar i{background:#9b4f34!important;border-radius:0!important}.game-quick .bar i.low{background:#8d392d!important}
+
+/* Range Zero: a daylight training ground with painted metal targets. */
+.game-range #arena{background:#9fc4cc!important;border-color:#c9b98e!important}
+.game-range .health .bar{background:#bcb79e!important;border:1px inset #7b786b;border-radius:2px!important}
+.game-range .health .bar i{background:#748b4c;border-radius:0!important}
+
+
+.game-merge .lvl{color:#765126!important;background:#ead9b5!important;border-color:#c2a76f!important;border-radius:3px!important}
+.game-merge .bar{background:#bdb39c!important;border:1px inset #817a67;border-radius:2px!important}
+.game-merge .bar i{background:#6b8453!important;border-radius:0!important}
+.game-merge #combo,.game-merge #banner{color:#81522e!important;text-shadow:1px 1px rgba(255,246,220,.65)!important}
+.game-quick #streak{color:#f0dfb4!important;text-shadow:0 1px 2px #3b2b1e!important}
+.game-quick #ring{border-color:rgba(141,57,45,.78)!important}
+.game-range .control.fire{letter-spacing:.1em}
+.game-stack footer{color:#f4eedc!important}
